@@ -1,0 +1,483 @@
+<title>리테일 GenAI 데모</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root {
+  /* Layout: a store directory for demos. Aisle letters A–I index the catalog, demo IDs read like shelf codes,
+     cool shelf-white ground, shelf-tag yellow only for Korea-specific marks. */
+  --bg: #F3F5F7;
+  --surface: #FFFFFF;
+  --ink: #15202B;
+  --ink-2: #51606E;
+  --line: #D9E0E6;
+  --line-2: #C3CCD5;
+  --rg-accent: #1B5FD1;
+  --rg-accent-weak: #E6EEFB;
+  --tag: #FFD43B;
+  --on-tag: #15202B;
+  --sign-bg: #15202B;
+  --sign-fg: #FFFFFF;
+  --w1: #1B5FD1; --w1-ink: #FFFFFF;
+  --w2: #5A8BE2; --w2-ink: #15202B;
+  --w3: #91B1EC; --w3-ink: #15202B;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --rg-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --rg-radius: 10px;
+  --nav-h: 3.25rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E141A; --surface: #151D25; --ink: #E7EDF2; --ink-2: #9AA8B5;
+    --line: #26323D; --line-2: #34424F; --rg-accent: #7AA7FF; --rg-accent-weak: #1A2840;
+    --tag: #FFD43B; --on-tag: #15202B; --sign-bg: #E7EDF2; --sign-fg: #0E141A;
+    --w1: #7AA7FF; --w1-ink: #0E141A; --w2: #4A73C4; --w2-ink: #FFFFFF; --w3: #34507F; --w3-ink: #FFFFFF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E141A; --surface: #151D25; --ink: #E7EDF2; --ink-2: #9AA8B5;
+  --line: #26323D; --line-2: #34424F; --rg-accent: #7AA7FF; --rg-accent-weak: #1A2840;
+  --tag: #FFD43B; --on-tag: #15202B; --sign-bg: #E7EDF2; --sign-fg: #0E141A;
+  --w1: #7AA7FF; --w1-ink: #0E141A; --w2: #4A73C4; --w2-ink: #FFFFFF; --w3: #34507F; --w3-ink: #FFFFFF;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.65;
+  word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+a { color: var(--rg-accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
+p { margin: 0; }
+ul, ol { margin: 0; padding-left: 1.2rem; }
+code, .mono { font-family: var(--rg-mono); }
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.label { font-family: var(--rg-mono); font-size: .75rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.muted { color: var(--ink-2); }
+.small { font-size: .8125rem; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rg-radius); padding: 1rem 1.1rem; }
+
+/* Hero */
+.hero {
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 2.25rem); padding-bottom: 1.75rem;
+}
+.hero .wrap { display: grid; gap: 1.25rem; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.hero h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.05; }
+.stats { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-family: var(--rg-mono); font-size: .875rem; color: var(--ink-2); }
+.stats b { color: var(--ink); font-weight: 600; }
+.aisles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.aisle-btn {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; align-items: center; text-align: left;
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--rg-radius);
+  padding: .5rem .65rem; cursor: pointer;
+}
+.aisle-btn:hover { background: var(--rg-accent-weak); border-color: var(--line-2); }
+.aisle-btn .name { display: block; font-size: .875rem; font-weight: 500; line-height: 1.35; }
+.aisle-btn .count { display: block; font-family: var(--rg-mono); font-size: .72rem; color: var(--ink-2); }
+@media (max-width: 560px) {
+  .aisle-btn { grid-template-columns: 1fr; gap: .35rem; align-items: start; padding: .5rem; }
+  .aisle-btn .name { font-size: .8125rem; }
+}
+.sign {
+  display: inline-grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem; border-radius: 6px;
+  background: var(--sign-bg); color: var(--sign-fg); font-family: var(--font-display); font-size: 1.25rem; line-height: 1;
+}
+.sign.sm { width: 1.5rem; height: 1.5rem; font-size: .9rem; border-radius: 4px; }
+
+/* Nav */
+.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.toc ul { list-style: none; margin: 0; padding: 0; display: flex; gap: .25rem; height: var(--nav-h); align-items: center; overflow-x: auto; }
+.toc a { display: block; white-space: nowrap; padding: .35rem .7rem; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: .9rem; font-weight: 500; }
+.toc a:hover { color: var(--ink); background: var(--rg-accent-weak); }
+
+main section { padding-block: 2.5rem .5rem; scroll-margin-top: calc(var(--nav-h) + 1rem); }
+.sec-head { display: grid; gap: .4rem; margin-bottom: 1.1rem; max-width: 52rem; }
+.sec-head h2 { font-size: clamp(1.35rem, 2.4vw, 1.7rem); font-weight: 700; }
+.sec-head p { color: var(--ink-2); }
+
+/* Filters */
+.filters { display: grid; gap: .65rem; margin-bottom: 1rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.fbtn {
+  font: inherit; font-size: .8125rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 999px; padding: .28rem .7rem;
+}
+.fbtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.fbtn .sign.sm { width: 1.15rem; height: 1.15rem; font-size: .72rem; }
+.frow { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: inherit; font-size: .8125rem; font-weight: 500; border: 0; background: none; color: var(--ink); padding: .32rem .7rem; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.check { display: inline-flex; gap: .4rem; align-items: center; font-size: .875rem; cursor: pointer; }
+select, .search {
+  font: inherit; font-size: .875rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-2); border-radius: 8px; padding: .36rem .6rem;
+}
+.search { flex: 1 1 14rem; min-width: 0; }
+.count { font-family: var(--rg-mono); font-size: .8125rem; color: var(--ink-2); }
+
+/* Demo cards */
+.cards { display: grid; gap: .7rem; grid-template-columns: 1fr; }
+@media (min-width: 860px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.demo { display: grid; gap: .55rem; align-content: start; min-width: 0; scroll-margin-top: calc(var(--nav-h) + 1rem); }
+.demo.flash { outline: 2px solid var(--rg-accent); outline-offset: 2px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.did { font-family: var(--rg-mono); font-weight: 600; font-size: .9375rem; }
+.badge { font-family: var(--rg-mono); font-size: .7rem; font-weight: 600; border-radius: 4px; padding: .08rem .38rem; border: 1px solid transparent; }
+.badge.w1 { background: var(--w1); color: var(--w1-ink); }
+.badge.w2 { background: var(--w2); color: var(--w2-ink); }
+.badge.w3 { background: var(--w3); color: var(--w3-ink); }
+.badge.kr { background: var(--tag); color: var(--on-tag); }
+.badge.eff { border-color: var(--line-2); color: var(--ink-2); }
+.demo h3 { font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
+.screen { font-size: .9rem; }
+.mchips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
+.mchip {
+  display: inline-flex; gap: .3rem; align-items: baseline; font-size: .75rem; line-height: 1.35;
+  border: 1px solid var(--line-2); border-radius: 4px; padding: .08rem .42rem; background: var(--bg); color: var(--ink); text-decoration: none;
+}
+.mchip .k { font-family: var(--rg-mono); font-size: .66rem; color: var(--ink-2); }
+.mchip:hover { border-color: var(--rg-accent); }
+.svc { font-size: .78rem; color: var(--ink-2); }
+.ref1 { font-size: .8rem; color: var(--ink-2); }
+.ref1 b { color: var(--ink); font-weight: 500; }
+details.more { border-top: 1px solid var(--line); padding-top: .45rem; }
+details.more summary { cursor: pointer; font-size: .85rem; font-weight: 500; color: var(--rg-accent); }
+details.more[open] summary { margin-bottom: .5rem; }
+details.more .inner { display: grid; gap: .45rem; font-size: .84rem; }
+details.more ul { display: grid; gap: .2rem; }
+.note { font-size: .8rem; border-left: 3px solid var(--line-2); padding-left: .55rem; color: var(--ink-2); }
+.empty { padding: 2rem 1rem; text-align: center; color: var(--ink-2); display: grid; gap: .7rem; justify-items: center; }
+
+/* Models */
+.mgroups { display: grid; gap: 1rem; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--rg-radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .84rem; min-width: 860px; }
+th, td { text-align: left; vertical-align: top; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--rg-mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-weight: 500; background: var(--bg); }
+tbody tr:last-child td { border-bottom: 0; }
+tr.target { background: var(--rg-accent-weak); }
+td.mname { font-weight: 700; white-space: nowrap; }
+.idlinks { display: flex; flex-wrap: wrap; gap: .25rem; }
+.idlink { font-family: var(--rg-mono); font-size: .72rem; font-weight: 600; text-decoration: none; border-radius: 4px; padding: .05rem .35rem; }
+.idlink.w1 { background: var(--w1); color: var(--w1-ink); }
+.idlink.w2 { background: var(--w2); color: var(--w2-ink); }
+.idlink.w3 { background: var(--w3); color: var(--w3-ink); }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; font-size: .8rem; color: var(--ink-2); }
+.legend .sw { display: inline-block; width: .85rem; height: .85rem; border-radius: 3px; vertical-align: -2px; margin-right: .3rem; }
+.sw.w1 { background: var(--w1); } .sw.w2 { background: var(--w2); } .sw.w3 { background: var(--w3); }
+
+/* Ideas */
+.igroups { display: grid; gap: 1rem; }
+.igroup h3 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; margin-bottom: .5rem; }
+.ilist { list-style: none; padding: 0; display: grid; gap: 0; }
+.ilist li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: .2rem .8rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+.ilist li:first-child { border-top: 0; }
+.ilist .iid { font-family: var(--rg-mono); font-size: .78rem; font-weight: 600; color: var(--ink-2); padding-top: .1rem; }
+.ilist .iname { font-weight: 500; font-size: .9rem; }
+.ilist .iscreen { font-size: .8rem; color: var(--ink-2); }
+.ilist .imeta { font-family: var(--rg-mono); font-size: .72rem; color: var(--ink-2); text-align: right; white-space: nowrap; }
+@media (max-width: 640px) {
+  .ilist li { grid-template-columns: 1fr; }
+  .ilist .imeta { text-align: left; }
+}
+.prov { font-family: var(--rg-mono); font-size: .68rem; font-weight: 600; border-radius: 4px; padding: .05rem .38rem; white-space: nowrap; border: 1px solid var(--line-2); color: var(--ink); background: var(--bg); }
+.prov.azure { background: var(--rg-accent-weak); border-color: transparent; }
+.prov.partner, .prov.selfhost { background: var(--surface); color: var(--ink-2); border-style: dashed; }
+tr.exception td { color: var(--ink-2); }
+.alt { font-size: .76rem; color: var(--ink-2); }
+.alt .mchip { border-style: dashed; color: var(--ink-2); background: var(--surface); }
+footer { padding-block: 2.5rem; color: var(--ink-2); font-size: .8125rem; }
+footer .wrap { display: grid; gap: .35rem; border-top: 1px solid var(--line); padding-top: 1.1rem; }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="title-row">
+      <h1>리테일 GenAI 데모</h1>
+    </div>
+    <p class="stats" id="stats"></p>
+    <div class="aisles" id="aisles" aria-label="영역별 보기"></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="섹션">
+  <div class="wrap">
+    <ul>
+      <li><a href="#demos">만들 데모</a></li>
+      <li><a href="#coverage">커버리지 점검</a></li>
+      <li><a href="#models">모델</a></li>
+      <li><a href="#ideas">아이디어 풀</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main>
+  <section id="demos">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>만들 데모</h2>
+        <p>화면(입력 → 출력), 쓰는 모델, 시작 repo, 참고 사례. 모델 칩을 누르면 모델표로 이동합니다.</p>
+      </div>
+      <div class="filters" role="group" aria-label="데모 필터">
+        <div class="chips" id="f-area"></div>
+        <div class="frow">
+          <div class="seg" id="f-wave" role="group" aria-label="Wave">
+            <button type="button" data-wave="all" aria-pressed="true">전체</button>
+            <button type="button" data-wave="1" aria-pressed="false">W1</button>
+            <button type="button" data-wave="2" aria-pressed="false">W2</button>
+            <button type="button" data-wave="3" aria-pressed="false">W3</button>
+          </div>
+          <label class="check" for="f-kind">모델 종류
+            <select id="f-kind"><option value="all">전체</option></select>
+          </label>
+          <label class="check" for="f-kr"><input type="checkbox" id="f-kr"> 한국 특화만</label>
+          <input class="search" type="search" id="f-q" placeholder="데모, 모델, 회사명으로 검색" aria-label="데모 검색">
+        </div>
+        <div class="frow">
+          <p class="count" id="f-count" aria-live="polite"></p>
+          <div class="legend"><span><span class="sw w1"></span>W1 먼저</span><span><span class="sw w2"></span>W2</span><span><span class="sw w3"></span>W3</span><span>난이도 S·M·L</span></div>
+        </div>
+      </div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </section>
+
+  <section id="coverage">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>커버리지 점검</h2>
+        <p>업태, 기능, 고객 여정·채널, 업계 표준 목록 네 기준으로 빠진 리테일 케이스를 찾아 데모를 보강했습니다. 상세는 리포의 <code>docs/research/17–20</code>에 있습니다.</p>
+      </div>
+      <div class="tbl"><table><thead><tr><th scope="col">점검 기준</th><th scope="col">보강 전 결과</th><th scope="col">보강한 데모</th><th scope="col">상세</th></tr></thead><tbody id="cov-body"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="models">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>모델</h2>
+        <p>2026-12-09 기준, 정가(USD). 데모의 기본 스택은 Azure가 직접 제공하는 모델과 Azure AI 서비스만 씁니다. 파트너·자체 호스팅 모델은 예외 옵션으로만 표시합니다. 은퇴한 Sora 2·gpt-image-1·DALL·E 3·MAI-Image-2.5·Deep Research는 뺐습니다.</p>
+      </div>
+      <div class="mgroups" id="mgroups"></div>
+    </div>
+  </section>
+
+  <section id="ideas">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>아이디어 풀</h2>
+        <p>조사에서 나온 나머지 후보입니다. 만들 데모로 올린 것과 기존 데모와 같은 것은 뺐습니다. 상세 근거는 리포의 <code>docs/research/12–15</code>에 있습니다.</p>
+      </div>
+      <div class="filters">
+        <div class="frow">
+          <input class="search" type="search" id="i-q" placeholder="아이디어 검색" aria-label="아이디어 검색">
+          <p class="count" id="i-count" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="igroups" id="igroups"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>기준일 2026-12-09. 원본은 <code>docs/poc-catalog.json</code>이고 <code>node docs/report/build.mjs</code>로 이 페이지를 다시 만듭니다.</p>
+    <p>Preview 모델과 리전, 가격은 자주 바뀝니다. 데모 전에 포털에서 다시 확인하세요.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var DATA = __CATALOG_JSON__;
+  var AREAS = DATA.areas, P = DATA.pocs, M = DATA.models, IDEAS = DATA.ideas || [];
+  var ORDER = ["A", "B", "C", "D", "E", "F", "G", "H", "I"];
+  var MODEL = {}; M.forEach(function (m) { MODEL[m.id] = m; });
+  var KINDS = []; M.forEach(function (m) { if (KINDS.indexOf(m.kind) === -1) KINDS.push(m.kind); });
+  var USED = {}; P.forEach(function (p) { p.models.forEach(function (id) { (USED[id] = USED[id] || []).push(p); }); });
+  var ALTUSED = {}; P.forEach(function (p) { (p.alt || []).forEach(function (id) { (ALTUSED[id] = ALTUSED[id] || []).push(p); }); });
+  var PROV = { azure: "Azure 직접 제공", service: "Azure AI 서비스", partner: "파트너 (예외)", selfhost: "자체 호스팅 (예외)" };
+  function azureOnly(p) { return p.models.every(function (id) { var v = MODEL[id].prov; return v === "azure" || v === "service"; }); }
+  var state = { area: "all", wave: "all", kind: "all", kr: false, q: "" };
+  var iq = "";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function link(t, u) { return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + "</a>" : esc(t); }
+  function byWave(a, b) { return a.wave - b.wave || (a.id < b.id ? -1 : 1); }
+  function scrollToEl(el) { if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+
+  // Header
+  function renderHeader() {
+    var w1 = P.filter(function (p) { return p.wave === 1; }).length;
+    $("stats").innerHTML = "<span>만들 데모 <b>" + P.length + "</b></span><span>Wave 1 <b>" + w1 + "</b></span><span>Azure 제공 모델만 쓰는 데모 <b>" +
+      P.filter(azureOnly).length + "/" + P.length + "</b></span><span>모델 <b>" + M.length +
+      "</b></span><span>아이디어 풀 <b>" + IDEAS.length + "</b></span><span>기준일 <b>" + esc(DATA.updated) + "</b></span>";
+    $("aisles").innerHTML = ORDER.map(function (a) {
+      var list = P.filter(function (p) { return p.area === a; });
+      var w = list.filter(function (p) { return p.wave === 1; }).length;
+      return '<button type="button" class="aisle-btn" data-area="' + a + '"><span class="sign" aria-hidden="true">' + a + "</span>" +
+        '<span><span class="name">' + esc(AREAS[a]) + '</span><span class="count">데모 ' + list.length + (w ? " · W1 " + w : "") + "</span></span></button>";
+    }).join("");
+  }
+
+  // Demo filters
+  function renderFilters() {
+    $("f-area").innerHTML = '<button type="button" class="fbtn" data-area="all" aria-pressed="true">전체 영역</button>' + ORDER.map(function (a) {
+      return '<button type="button" class="fbtn" data-area="' + a + '" aria-pressed="false"><span class="sign sm" aria-hidden="true">' + a + "</span>" + esc(AREAS[a]) + "</button>";
+    }).join("");
+    $("f-kind").insertAdjacentHTML("beforeend", KINDS.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + "</option>"; }).join(""));
+  }
+  function sync() {
+    Array.prototype.forEach.call($("f-area").querySelectorAll(".fbtn"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-area") === state.area)); });
+    Array.prototype.forEach.call($("f-wave").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-wave") === state.wave)); });
+    $("f-kind").value = state.kind; $("f-kr").checked = state.kr; $("f-q").value = state.q;
+  }
+  function matches(p) {
+    if (state.area !== "all" && p.area !== state.area) return false;
+    if (state.wave !== "all" && String(p.wave) !== state.wave) return false;
+    if (state.kr && !p.kr) return false;
+    if (state.kind !== "all" && !p.models.some(function (id) { return MODEL[id].kind === state.kind; })) return false;
+    if (state.q) {
+      var hay = [p.id, p.name, p.slug, p.screen, AREAS[p.area], p.services.join(" "), p.models.map(function (id) { return MODEL[id].name; }).join(" "),
+        (p.refs || []).map(function (r) { return r.t; }).join(" "), p.base ? p.base.name : ""].join(" ").toLowerCase();
+      var terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      for (var i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) === -1) return false;
+    }
+    return true;
+  }
+  function card(p) {
+    var refs = p.refs || [];
+    var h = '<article class="panel demo" id="demo-' + p.id + '">';
+    h += '<div class="head"><span class="sign sm" aria-hidden="true">' + p.area + '</span><span class="did">' + p.id + "</span>" +
+      '<span class="badge w' + p.wave + '">W' + p.wave + '</span><span class="badge eff" title="난이도">' + p.effort + "</span>" +
+      (p.kr ? '<span class="badge kr">한국 특화</span>' : "") + "</div>";
+    h += "<h3>" + esc(p.name) + '</h3><p class="screen">' + esc(p.screen) + "</p>";
+    h += '<ul class="mchips">' + p.models.map(function (id) {
+      var m = MODEL[id];
+      return '<li><a class="mchip" href="#model-' + esc(id) + '" data-model="' + esc(id) + '" title="' + esc(m.status + " · " + m.region + " · " + m.price) + '">' +
+        '<span class="k">' + esc(m.kind) + "</span>" + esc(m.name) + "</a></li>";
+    }).join("") + "</ul>";
+    if (p.alt && p.alt.length) {
+      h += '<p class="alt">예외 옵션 ' + p.alt.map(function (id) {
+        var m = MODEL[id];
+        return '<a class="mchip" href="#model-' + esc(id) + '" data-model="' + esc(id) + '" title="' + esc(PROV[m.prov] + " · " + m.status) + '">' + esc(m.name) + "</a>";
+      }).join(" ") + "</p>";
+    }
+    if (p.services.length) h += '<p class="svc">' + esc(p.services.join(" · ")) + "</p>";
+    if (p.base) h += '<p class="ref1"><b>시작 repo</b> ' + link(p.base.name, p.base.u) + "</p>";
+    if (refs[0]) h += '<p class="ref1"><b>참고</b> ' + link(refs[0].t, refs[0].u) + "</p>";
+    if (refs.length > 1 || p.note) {
+      h += '<details class="more"><summary>' + (refs.length > 1 ? "참고 " + refs.length + "건" : "") + (refs.length > 1 && p.note ? " · " : "") + (p.note ? "주의" : "") + '</summary><div class="inner">';
+      if (refs.length > 1) h += "<ul>" + refs.map(function (r) { return "<li>" + link(r.t, r.u) + "</li>"; }).join("") + "</ul>";
+      if (p.note) h += '<p class="note">' + esc(p.note) + "</p>";
+      h += "</div></details>";
+    }
+    return h + "</article>";
+  }
+  function renderCards() {
+    var list = P.filter(matches).sort(byWave);
+    $("f-count").textContent = P.length + "개 중 " + list.length + "개";
+    if (!list.length) {
+      $("cards").innerHTML = '<div class="panel empty"><p>조건에 맞는 데모가 없습니다. 필터를 줄여 보세요.</p><button type="button" class="fbtn" id="reset">필터 초기화</button></div>';
+      $("reset").addEventListener("click", reset);
+      return;
+    }
+    $("cards").innerHTML = list.map(card).join("");
+  }
+  function reset() { state = { area: "all", wave: "all", kind: "all", kr: false, q: "" }; sync(); renderCards(); }
+
+  // Models
+  function renderModels() {
+    $("mgroups").innerHTML = KINDS.map(function (k) {
+      var rows = M.filter(function (m) { return m.kind === k; }).sort(function (a, b) {
+        var ex = function (m) { return m.prov === "partner" || m.prov === "selfhost" ? 1 : 0; };
+        return ex(a) - ex(b);
+      }).map(function (m) {
+        var used = (USED[m.id] || []).slice().sort(byWave);
+        var alts = (ALTUSED[m.id] || []).slice().sort(byWave);
+        var exc = m.prov === "partner" || m.prov === "selfhost";
+        return '<tr id="model-' + esc(m.id) + '"' + (exc ? ' class="exception"' : "") + '><td class="mname">' + esc(m.name) + '</td><td><span class="prov ' + esc(m.prov) + '">' + esc(PROV[m.prov]) +
+          "</span></td><td>" + esc(m.status) + "</td><td>" + esc(m.region) + "</td><td>" + esc(m.price) +
+          "</td><td>" + esc(m.note) + '</td><td><div class="idlinks">' + used.map(function (p) {
+            return '<a class="idlink w' + p.wave + '" href="#demo-' + p.id + '" data-goto="' + p.id + '" title="' + esc(p.name) + '">' + p.id + "</a>";
+          }).join("") + (alts.length ? '<span class="alt">예외 옵션 ' + alts.map(function (p) { return p.id; }).join(", ") + "</span>" : "") + "</div></td></tr>";
+      }).join("");
+      return '<div><h3 class="label" style="margin-bottom:.45rem">' + esc(k) + '</h3><div class="tbl"><table><thead><tr><th scope="col">모델</th><th scope="col">제공</th><th scope="col">상태</th><th scope="col">리전</th><th scope="col">가격</th><th scope="col">메모</th><th scope="col">쓰는 데모</th></tr></thead><tbody>' +
+        rows + "</tbody></table></div></div>";
+    }).join("");
+  }
+  function renderCoverage() {
+    $("cov-body").innerHTML = (DATA.coverage || []).map(function (c) {
+      return "<tr><td><b>" + esc(c.lens) + "</b></td><td>" + esc(c.before) + "</td><td>" + esc(c.fix) + '</td><td class="mono small">' + esc(c.src) + "</td></tr>";
+    }).join("");
+  }
+
+  // Ideas
+  function renderIdeas() {
+    var terms = iq.toLowerCase().split(/\s+/).filter(Boolean);
+    var shown = 0;
+    $("igroups").innerHTML = ORDER.map(function (a) {
+      var list = IDEAS.filter(function (x) {
+        if (x.area !== a) return false;
+        if (!terms.length) return true;
+        var hay = [x.id, x.name, x.screen, x.ref, x.stack, x.src].join(" ").toLowerCase();
+        return terms.every(function (t) { return hay.indexOf(t) !== -1; });
+      });
+      if (!list.length) return "";
+      shown += list.length;
+      return '<div class="panel igroup"><h3><span class="sign sm" aria-hidden="true">' + a + "</span>" + esc(AREAS[a]) + ' <span class="muted small">' + list.length + '</span></h3><ul class="ilist">' +
+        list.map(function (x) {
+          return '<li><span class="iid">' + esc(x.id) + '</span><div><p class="iname">' + esc(x.name) + (x.kr ? ' <span class="badge kr">KR</span>' : "") + '</p><p class="iscreen">' + esc(x.screen) +
+            "</p>" + (x.ref ? '<p class="iscreen">' + link(x.ref, x.u) + "</p>" : "") + '</div><span class="imeta">' + esc(x.effort) + " · " + esc(x.src) + "</span></li>";
+        }).join("") + "</ul></div>";
+    }).join("");
+    $("i-count").textContent = IDEAS.length + "개 중 " + shown + "개";
+  }
+
+  // Events
+  function gotoDemo(id) {
+    reset();
+    var el = $("demo-" + id); scrollToEl(el);
+    if (el) { el.classList.add("flash"); setTimeout(function () { el.classList.remove("flash"); }, 1500); }
+  }
+  function gotoModel(id) {
+    var row = $("model-" + id); scrollToEl(row);
+    if (row) { row.classList.add("target"); setTimeout(function () { row.classList.remove("target"); }, 1800); }
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target : null; if (!t) return;
+    var g = t.closest("[data-goto]"); if (g) { e.preventDefault(); gotoDemo(g.getAttribute("data-goto")); return; }
+    var mc = t.closest("[data-model]"); if (mc) { e.preventDefault(); gotoModel(mc.getAttribute("data-model")); return; }
+    var ab = t.closest(".aisle-btn"); if (ab) { state.area = ab.getAttribute("data-area"); sync(); renderCards(); scrollToEl($("demos")); }
+  });
+  $("f-area").addEventListener("click", function (e) { var b = e.target.closest("button[data-area]"); if (!b) return; state.area = b.getAttribute("data-area"); sync(); renderCards(); });
+  $("f-wave").addEventListener("click", function (e) { var b = e.target.closest("button[data-wave]"); if (!b) return; state.wave = b.getAttribute("data-wave"); sync(); renderCards(); });
+  $("f-kind").addEventListener("change", function (e) { state.kind = e.target.value; renderCards(); });
+  $("f-kr").addEventListener("change", function (e) { state.kr = e.target.checked; renderCards(); });
+  $("f-q").addEventListener("input", function (e) { state.q = e.target.value.trim(); renderCards(); });
+  $("i-q").addEventListener("input", function (e) { iq = e.target.value.trim(); renderIdeas(); });
+
+  renderHeader(); renderFilters(); renderCards(); renderCoverage(); renderModels(); renderIdeas();
+  var h = /^#demo-([A-I]\d{2})$/.exec(location.hash || ""); if (h) setTimeout(function () { gotoDemo(h[1]); }, 0);
+})();
+</script>

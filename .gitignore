@@ -1,0 +1,18 @@
+# Secrets and local Azure state
+.env
+.env.*
+!.env.sample
+.azure/
+*.local.json
+
+# Dependencies and build output
+node_modules/
+__pycache__/
+.venv/
+dist/
+.next/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
